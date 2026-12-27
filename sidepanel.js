@@ -645,6 +645,11 @@ function initSegmentedGliders() {
 
 // Changelog data and renderer
 const CHANGELOG = [
+  { ver: "3.2.2", date: "2026-12-27", items: [
+    "Redirect Bypass All ke Dashboard Presensi:",
+    "Tombol CTA Bypass All kini mengarahkan tab aktif ke https://presensi.kemendesa.go.id/dashboard setelah seluruh modul bypass aktif, sehingga konfigurasi User-Agent, script patching, geolokasi, dan proxy langsung berlaku di halaman tujuan.",
+    "Penonaktifan (Deactivate All) tetap memuat ulang tab apa adanya tanpa memindahkan halaman.",
+  ]},
   { ver: "3.2.1", date: "2026-11-13", items: [
     "Penyelarasan Label Geometri & Watermark Foto Kehadiran WFH:",
     "Autentikasi Label Watermark Foto: mengintersepsi proses rendering teks kanvas (fillText & strokeText) saat pengambilan foto kehadiran sehingga label pada kotak informasi bawah otomatis menggunakan format resmi 'Rumah WFH: ...' dan 'Radius WFH: ...', menggantikan label bawaan 'Office: ...' dan 'Radius: ...'.",
@@ -1791,10 +1796,16 @@ $("btn-reload").addEventListener("click", async () => {
 $("btn-bypass-all").addEventListener("click", async () => {
   const allOn = $("ua-toggle").checked && $("js-toggle").checked && $("geo-toggle").checked && (!$("gate-toggle") || $("gate-toggle").checked);
   await applyAll(!allOn);
-  // Reload tab aktif biar seluruh config (UA/JS/Geo/Proxy) langsung jalan di halaman
+  // Setelah bypass aktif, arahkan tab aktif ke dashboard presensi supaya
+  // seluruh config (UA/JS/Geo/Proxy) langsung berlaku di halaman tujuan.
+  // Saat menonaktifkan, cukup reload tab apa adanya.
   try {
-    const [t] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (t && t.id) await safeReloadTab(t.id);
+    if (!allOn) {
+      await navigate("https://presensi.kemendesa.go.id/dashboard");
+    } else {
+      const [t] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (t && t.id) await safeReloadTab(t.id);
+    }
   } catch (_) {}
 });
 
