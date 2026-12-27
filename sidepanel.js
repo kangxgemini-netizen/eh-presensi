@@ -645,6 +645,11 @@ function initSegmentedGliders() {
 
 // Changelog data and renderer
 const CHANGELOG = [
+  { ver: "3.2.3", date: "2026-12-27", items: [
+    "Foto Kehadiran 9:16:",
+    "Sumber kamera dipotong (cover, fokus tengah) ke rasio 9:16 sebelum halaman menyusun foto kehadiran, sehingga kanvas hasil, posisi kotak label, dan watermark ikut menyesuaikan tanpa terpotong.",
+    "Penambalan hanya aktif selama capturePhotoFromVideo berjalan; getActiveFaceInput dikembalikan ke kondisi semula setelah capture selesai.",
+  ]},
   { ver: "3.2.2", date: "2026-12-27", items: [
     "Redirect Bypass All ke Dashboard Presensi:",
     "Tombol CTA Bypass All kini mengarahkan tab aktif ke https://presensi.kemendesa.go.id/dashboard setelah seluruh modul bypass aktif, sehingga konfigurasi User-Agent, script patching, geolokasi, dan proxy langsung berlaku di halaman tujuan.",

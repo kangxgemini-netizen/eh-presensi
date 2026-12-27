@@ -8,6 +8,11 @@ Extension Chrome Manifest V3 buat bantu pegawai yang struggle di jalanan menuju 
 
 ## Changelog
 
+### v3.2.3 (2026-12-27)
+- **Foto Kehadiran 9:16:**
+  - **Sumber Kamera Dipotong ke 9:16:** Sebelum halaman menyusun foto kehadiran, sumber kamera dipotong cover dengan fokus tengah ke rasio 9:16. Karena ukuran sumber yang dibaca halaman ikut berubah, ukuran kanvas, posisi kotak label, dan watermark menyesuaikan sendiri tanpa terpotong.
+  - **Penambalan Bersifat Sementara:** Penggantian `getActiveFaceInput` hanya aktif selama `capturePhotoFromVideo` berjalan dan dikembalikan ke fungsi aslinya setelah capture selesai.
+
 ### v3.2.2 (2026-12-27)
 - **Redirect Bypass All ke Dashboard Presensi:**
   - **Navigasi Otomatis:** Tombol CTA **Bypass All** kini mengarahkan tab aktif ke `https://presensi.kemendesa.go.id/dashboard` setelah seluruh modul bypass aktif, sehingga konfigurasi User-Agent, script patching, geolokasi, dan proxy langsung berlaku di halaman tujuan.

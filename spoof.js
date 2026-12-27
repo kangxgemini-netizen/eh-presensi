@@ -734,6 +734,91 @@
   // Install canvas watermark patch immediately
   patchCanvasWfhWatermark();
 
+  // ---- Foto kehadiran 9:16 ----
+  //
+  // Halaman menyusun foto kehadiran dari sumber kamera apa adanya
+  // (capturePhotoFromVideo -> drawImage -> drawLabelBox -> toBlob). Supaya hasil
+  // akhirnya 9:16 tanpa memotong label, sumber yang dipakai saat capture dipotong
+  // (cover, fokus tengah) ke 9:16 lebih dulu — dengan begitu ukuran kanvas dan
+  // posisi label yang dihitung halaman ikut menyesuaikan.
+  var PHOTO_ASPECT_916 = 9 / 16;
+
+  function cropSourceTo916(src) {
+    if (!src) return src;
+
+    var sw = Number(src.videoWidth || src.width || src.naturalWidth || 0);
+    var sh = Number(src.videoHeight || src.height || src.naturalHeight || 0);
+    if (!sw || !sh) return src;
+
+    // Sudah 9:16 (toleransi pembulatan) -> pakai apa adanya.
+    if (Math.abs(sw / sh - PHOTO_ASPECT_916) < 0.01) return src;
+
+    var cropW = sw;
+    var cropH = sh;
+    var sx = 0;
+    var sy = 0;
+
+    if (sw / sh > PHOTO_ASPECT_916) {
+      // Sumber lebih lebar dari 9:16 -> potong kiri-kanan, fokus tengah.
+      cropW = Math.max(1, Math.round(sh * PHOTO_ASPECT_916));
+      sx = Math.max(0, Math.round((sw - cropW) / 2));
+    } else {
+      // Sumber lebih tinggi dari 9:16 -> potong atas-bawah, fokus tengah.
+      cropH = Math.max(1, Math.round(sw / PHOTO_ASPECT_916));
+      sy = Math.max(0, Math.round((sh - cropH) / 2));
+    }
+
+    try {
+      var canvas = document.createElement("canvas");
+      canvas.width = cropW;
+      canvas.height = cropH;
+      var ctx = canvas.getContext("2d");
+      if (!ctx) return src;
+      ctx.drawImage(src, sx, sy, cropW, cropH, 0, 0, cropW, cropH);
+      return canvas;
+    } catch (_) {
+      return src;
+    }
+  }
+
+  function patchAttendancePhoto916() {
+    try {
+      if (typeof window === "undefined") return;
+      var origCapture = window.capturePhotoFromVideo;
+      if (typeof origCapture !== "function" || origCapture._ehPhoto916) return;
+
+      var wrapped = async function () {
+        var prevInput = window.getActiveFaceInput;
+        try {
+          // Hanya selama capture: sumber kamera diganti versi 9:16.
+          window.getActiveFaceInput = function (fallbackVideo) {
+            var src = typeof prevInput === "function"
+              ? prevInput.call(this, fallbackVideo)
+              : (fallbackVideo || document.getElementById("video"));
+            try {
+              return cropSourceTo916(src);
+            } catch (_) {
+              return src;
+            }
+          };
+          return await origCapture.apply(this, arguments);
+        } finally {
+          if (prevInput === undefined) {
+            try { delete window.getActiveFaceInput; } catch (_) {}
+          } else {
+            window.getActiveFaceInput = prevInput;
+          }
+        }
+      };
+
+      wrapped._ehPhoto916 = true;
+      window.capturePhotoFromVideo = wrapped;
+    } catch (_) {}
+  }
+
+  // Patch bisa dipasang sekarang (kalau fungsi halaman sudah ada) atau belakangan.
+  patchAttendancePhoto916();
+
   // ---- Endpoint rewrite: /api/absensi/cek-lokasi -> /api/absensi/v2/cek-lokasi ----
   //
   // Only that ONE endpoint. Everything else the page calls (liveness, photo
@@ -844,12 +929,14 @@
       relabelWfhMarker();
       relabelWfhDistance();
       patchCanvasWfhWatermark();
+      patchAttendancePhoto916();
     }, 250);
 
     var _wfhMarkerObserver = new MutationObserver(function () {
       relabelWfhMarker();
       relabelWfhDistance();
       patchCanvasWfhWatermark();
+      patchAttendancePhoto916();
     });
     _wfhMarkerObserver.observe(document.documentElement, { childList: true, subtree: true });
 
@@ -857,11 +944,13 @@
       relabelWfhMarker();
       relabelWfhDistance();
       patchCanvasWfhWatermark();
+      patchAttendancePhoto916();
     });
     window.addEventListener("load", function () {
       relabelWfhMarker();
       relabelWfhDistance();
       patchCanvasWfhWatermark();
+      patchAttendancePhoto916();
     });
   } catch (_) {}
 
