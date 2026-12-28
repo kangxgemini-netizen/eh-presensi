@@ -734,50 +734,63 @@
   // Install canvas watermark patch immediately
   patchCanvasWfhWatermark();
 
-  // ---- Foto kehadiran 9:16 ----
+  // ---- Foto kehadiran 9:16 (720x1280) ----
   //
-  // Halaman menyusun foto kehadiran dari sumber kamera apa adanya
-  // (capturePhotoFromVideo -> drawImage -> drawLabelBox -> toBlob). Supaya hasil
-  // akhirnya 9:16 tanpa memotong label, sumber yang dipakai saat capture dipotong
-  // (cover, fokus tengah) ke 9:16 lebih dulu — dengan begitu ukuran kanvas dan
-  // posisi label yang dihitung halaman ikut menyesuaikan.
-  var PHOTO_ASPECT_916 = 9 / 16;
+  // Halaman menyusun foto dari frame kamera, lalu menggambar label (dan mini-map
+  // untuk WFH) di atas kanvas yang ukurannya mengikuti frame itu. Supaya hasil
+  // akhirnya 720x1280 seperti aplikasi resmi, frame kamera disodorkan ke halaman
+  // sebagai kanvas 720x1280 (cover-crop, fokus tengah) — hanya selama
+  // capturePhotoFromVideo berjalan. Ukuran kanvas dan posisi seluruh label pun
+  // otomatis mengikuti 720x1280.
+  var PHOTO_TARGET_W = 720;
+  var PHOTO_TARGET_H = 1280;
+  var PHOTO_ASPECT_916 = PHOTO_TARGET_W / PHOTO_TARGET_H;
 
-  function cropSourceTo916(src) {
-    if (!src) return src;
+  function buildPhotoSource916(src) {
+    if (!src) return null;
 
     var sw = Number(src.videoWidth || src.width || src.naturalWidth || 0);
     var sh = Number(src.videoHeight || src.height || src.naturalHeight || 0);
-    if (!sw || !sh) return src;
-
-    // Sudah 9:16 (toleransi pembulatan) -> pakai apa adanya.
-    if (Math.abs(sw / sh - PHOTO_ASPECT_916) < 0.01) return src;
+    if (!sw || !sh) return null;
 
     var cropW = sw;
     var cropH = sh;
-    var sx = 0;
-    var sy = 0;
 
     if (sw / sh > PHOTO_ASPECT_916) {
       // Sumber lebih lebar dari 9:16 -> potong kiri-kanan, fokus tengah.
       cropW = Math.max(1, Math.round(sh * PHOTO_ASPECT_916));
-      sx = Math.max(0, Math.round((sw - cropW) / 2));
     } else {
       // Sumber lebih tinggi dari 9:16 -> potong atas-bawah, fokus tengah.
       cropH = Math.max(1, Math.round(sw / PHOTO_ASPECT_916));
-      sy = Math.max(0, Math.round((sh - cropH) / 2));
     }
+
+    var sx = Math.max(0, Math.round((sw - cropW) / 2));
+    var sy = Math.max(0, Math.round((sh - cropH) / 2));
 
     try {
       var canvas = document.createElement("canvas");
-      canvas.width = cropW;
-      canvas.height = cropH;
+      canvas.width = PHOTO_TARGET_W;
+      canvas.height = PHOTO_TARGET_H;
+
       var ctx = canvas.getContext("2d");
-      if (!ctx) return src;
-      ctx.drawImage(src, sx, sy, cropW, cropH, 0, 0, cropW, cropH);
+      if (!ctx) return null;
+
+      ctx.drawImage(src, sx, sy, cropW, cropH, 0, 0, PHOTO_TARGET_W, PHOTO_TARGET_H);
+
+      // Halaman membaca properti ini seperti elemen <video>.
+      try {
+        Object.defineProperty(canvas, "readyState", { value: 4, configurable: true });
+        Object.defineProperty(canvas, "videoWidth", { value: PHOTO_TARGET_W, configurable: true });
+        Object.defineProperty(canvas, "videoHeight", { value: PHOTO_TARGET_H, configurable: true });
+      } catch (_) {
+        canvas.readyState = 4;
+        canvas.videoWidth = PHOTO_TARGET_W;
+        canvas.videoHeight = PHOTO_TARGET_H;
+      }
+
       return canvas;
     } catch (_) {
-      return src;
+      return null;
     }
   }
 
@@ -788,26 +801,38 @@
       if (typeof origCapture !== "function" || origCapture._ehPhoto916) return;
 
       var wrapped = async function () {
-        var prevInput = window.getActiveFaceInput;
+        var prevDesc = Object.getOwnPropertyDescriptor(document, "getElementById");
+        var swapped = false;
+
         try {
-          // Hanya selama capture: sumber kamera diganti versi 9:16.
-          window.getActiveFaceInput = function (fallbackVideo) {
-            var src = typeof prevInput === "function"
-              ? prevInput.call(this, fallbackVideo)
-              : (fallbackVideo || document.getElementById("video"));
-            try {
-              return cropSourceTo916(src);
-            } catch (_) {
-              return src;
+          // Hanya panggilan $("video") pertama selama capture yang dialihkan.
+          Object.defineProperty(document, "getElementById", {
+            configurable: true,
+            writable: true,
+            value: function (id) {
+              var real = prevDesc && typeof prevDesc.value === "function"
+                ? prevDesc.value.call(document, id)
+                : Document.prototype.getElementById.call(document, id);
+
+              if (!swapped && id === "video") {
+                swapped = true;
+                var framed = buildPhotoSource916(real);
+                if (framed) return framed;
+              }
+
+              return real;
             }
-          };
+          });
+
           return await origCapture.apply(this, arguments);
         } finally {
-          if (prevInput === undefined) {
-            try { delete window.getActiveFaceInput; } catch (_) {}
-          } else {
-            window.getActiveFaceInput = prevInput;
-          }
+          try {
+            if (prevDesc) {
+              Object.defineProperty(document, "getElementById", prevDesc);
+            } else {
+              delete document.getElementById;
+            }
+          } catch (_) {}
         }
       };
 

@@ -645,6 +645,11 @@ function initSegmentedGliders() {
 
 // Changelog data and renderer
 const CHANGELOG = [
+  { ver: "3.2.4", date: "2026-12-28", items: [
+    "Foto Kehadiran 720x1280 (9:16):",
+    "Saat capturePhotoFromVideo berjalan, panggilan pertama $(\"video\") diarahkan ke kanvas 720x1280 hasil cover-crop frame kamera dengan fokus tengah. Halaman lalu menyusun kanvas dan seluruh label (termasuk mini-map WFH) pada ukuran 720x1280, sesuai keluaran aplikasi resmi.",
+    "Penambalan 9:16 pada 3.2.3 menyasar getActiveFaceInput yang tidak ada di halaman presensi live sehingga tidak berpengaruh. Penambalan kini lewat document.getElementById, berlaku untuk halaman WFO maupun WFH, dan dikembalikan ke fungsi aslinya setelah capture selesai.",
+  ]},
   { ver: "3.2.3", date: "2026-12-27", items: [
     "Foto Kehadiran 9:16:",
     "Sumber kamera dipotong (cover, fokus tengah) ke rasio 9:16 sebelum halaman menyusun foto kehadiran, sehingga kanvas hasil, posisi kotak label, dan watermark ikut menyesuaikan tanpa terpotong.",

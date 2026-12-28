@@ -8,6 +8,11 @@ Extension Chrome Manifest V3 buat bantu pegawai yang struggle di jalanan menuju 
 
 ## Changelog
 
+### v3.2.4 (2026-12-28)
+- **Foto Kehadiran 720x1280 (9:16):**
+  - **Kanvas 720x1280:** Saat `capturePhotoFromVideo` berjalan, panggilan pertama `$("video")` diarahkan ke kanvas 720x1280 hasil cover-crop frame kamera dengan fokus tengah. Halaman lalu menyusun kanvas dan seluruh label (termasuk mini-map WFH) pada ukuran 720x1280, sesuai keluaran aplikasi resmi.
+  - **Perbaikan Penambalan 9:16:** Penambalan pada 3.2.3 menyasar `getActiveFaceInput` yang tidak ada di halaman presensi live sehingga tidak berpengaruh. Penambalan kini lewat `document.getElementById`, berlaku untuk halaman WFO maupun WFH, dan dikembalikan ke fungsi aslinya setelah capture selesai.
+
 ### v3.2.3 (2026-12-27)
 - **Foto Kehadiran 9:16:**
   - **Sumber Kamera Dipotong ke 9:16:** Sebelum halaman menyusun foto kehadiran, sumber kamera dipotong cover dengan fokus tengah ke rasio 9:16. Karena ukuran sumber yang dibaca halaman ikut berubah, ukuran kanvas, posisi kotak label, dan watermark menyesuaikan sendiri tanpa terpotong.
